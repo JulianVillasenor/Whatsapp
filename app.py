@@ -82,7 +82,10 @@ def test_whatsapp():
             "ok": False,
             "error": str(error),
         }, 500
-
+    
+@app.route('/privacy', methods=['GET'])
+def privacy():
+    return render_template('privacy.html')
 #-----------actualizar--------------
 
 def es_actualizar(texto):
