@@ -144,15 +144,19 @@ def responder_saludo(number, proyectos):
         for nombre in proyectos
     )
 
+    proyecto_ejemplo = next(
+        iter(proyectos),
+        "MONTAÑO",
+    )
+
     mensaje = (
         "👋 ¡Hola! Soy el asistente de Viga Constructores.\n\n"
         "Puedo ayudarte a localizar planos de nuestros proyectos.\n\n"
         "Proyectos disponibles:\n"
         f"{lista_proyectos}\n\n"
-        "Escribe, por ejemplo:\n"
-        "• Plano eléctrico de MONTAÑO\n"
-        "• Plano arquitectónico de ZIGA\n"
-        "• Plano de aire acondicionado de TAPIAS"
+        "Puedes pedirme, por ejemplo:\n"
+        f"• Plano arquitectónico de {proyecto_ejemplo}\n"
+        f"• Plano eléctrico de {proyecto_ejemplo}"
     )
 
     data = util.TextMessage(mensaje, number)
@@ -190,8 +194,21 @@ def responder_despedida(number):
 # ----------- detección de proyecto -----------
 
 def detectar_proyecto(texto, proyectos):
+    texto_normalizado = sheets_service.normalizar_texto(texto)
+
     for nombre_visible, codigo_interno in proyectos.items():
-        if nombre_visible.lower() in texto:
+        nombre_normalizado = sheets_service.normalizar_texto(
+            nombre_visible
+        )
+
+        codigo_normalizado = sheets_service.normalizar_texto(
+            codigo_interno
+        )
+
+        if (
+            nombre_normalizado in texto_normalizado
+            or codigo_normalizado in texto_normalizado
+        ):
             return codigo_interno
 
     return None
@@ -203,11 +220,17 @@ def responder_proyecto_no_identificado(number, proyectos):
         for nombre in proyectos
     )
 
+    proyecto_ejemplo = next(
+        iter(proyectos),
+        "MONTAÑO",
+    )
+
     mensaje = (
-        "No pude identificar el proyecto.\n\n"
+        "🤔 No pude reconocer el proyecto en tu mensaje.\n\n"
         "Los proyectos disponibles son:\n"
         f"{lista_proyectos}\n\n"
-        "Escribe el nombre del proyecto y el tipo de plano."
+        "Inténtalo nuevamente indicando el proyecto y el plano.\n"
+        f"Ejemplo: Plano arquitectónico de {proyecto_ejemplo}."
     )
 
     data = util.TextMessage(mensaje, number)
@@ -237,13 +260,14 @@ def detectar_tipo_plano(texto):
     return None
 
 
-def responder_tipo_no_identificado(number):
+def responder_tipo_no_identificado(number, proyecto):
     mensaje = (
-        "No pude identificar el tipo de plano.\n\n"
-        "Por ahora puedes solicitar, por ejemplo:\n"
-        "• Plano arquitectónico\n"
-        "• Plano eléctrico\n"
-        "• Plano de aire acondicionado"
+        f"👍 Ya identifiqué el proyecto {proyecto}.\n\n"
+        "Ahora indícame qué tipo de plano necesitas:\n"
+        "• Arquitectónico\n"
+        "• Eléctrico\n"
+        "• Aire acondicionado\n\n"
+        f"Ejemplo: Plano arquitectónico de {proyecto}."
     )
 
     data = util.TextMessage(mensaje, number)
@@ -261,7 +285,10 @@ def responder_consulta_plano(texto, number, proyectos):
     tipo = detectar_tipo_plano(texto)
 
     if tipo is None:
-        return responder_tipo_no_identificado(number)
+        return responder_tipo_no_identificado(
+            number,
+            proyecto,
+        )
 
     plano = sheets_service.buscar_plano(
         proyecto,
